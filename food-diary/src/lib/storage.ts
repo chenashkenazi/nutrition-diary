@@ -1,122 +1,97 @@
 import { FoodItem, DailyEntry, SavedDay } from '@/types';
-import { seedFoods } from './seedData';
-import { nanoid } from 'nanoid';
-
-const FOOD_DB_KEY = 'foodDatabase';
-const TODAY_ENTRIES_KEY = 'todayEntries';
-const SAVED_DAYS_KEY = 'savedDays';
-const SEED_IMPORTED_KEY = 'seedImported';
 
 // Food Database
-export function getFoodDatabase(): FoodItem[] {
-  if (typeof window === 'undefined') return [];
-  const data = localStorage.getItem(FOOD_DB_KEY);
-  return data ? JSON.parse(data) : [];
+export async function getFoodDatabase(): Promise<FoodItem[]> {
+  const res = await fetch('/api/foods');
+  if (!res.ok) return [];
+  return res.json();
 }
 
-export function saveFoodDatabase(foods: FoodItem[]): void {
-  localStorage.setItem(FOOD_DB_KEY, JSON.stringify(foods));
+export async function addFood(food: Omit<FoodItem, 'id'> & { id?: string }): Promise<FoodItem> {
+  const res = await fetch('/api/foods', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(food),
+  });
+  return res.json();
 }
 
-export function addFood(food: FoodItem): void {
-  const foods = getFoodDatabase();
-  foods.push(food);
-  saveFoodDatabase(foods);
+export async function updateFood(updatedFood: FoodItem): Promise<FoodItem> {
+  const res = await fetch(`/api/foods/${updatedFood.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updatedFood),
+  });
+  return res.json();
 }
 
-export function updateFood(updatedFood: FoodItem): void {
-  const foods = getFoodDatabase();
-  const index = foods.findIndex(f => f.id === updatedFood.id);
-  if (index !== -1) {
-    foods[index] = updatedFood;
-    saveFoodDatabase(foods);
-  }
-}
-
-export function deleteFood(foodId: string): void {
-  const foods = getFoodDatabase();
-  const filtered = foods.filter(f => f.id !== foodId);
-  saveFoodDatabase(filtered);
+export async function deleteFood(foodId: string): Promise<void> {
+  await fetch(`/api/foods/${foodId}`, { method: 'DELETE' });
 }
 
 // Today's Entries
-export function getTodayEntries(): DailyEntry[] {
-  if (typeof window === 'undefined') return [];
-  const data = localStorage.getItem(TODAY_ENTRIES_KEY);
-  return data ? JSON.parse(data) : [];
+export async function getTodayEntries(): Promise<DailyEntry[]> {
+  const res = await fetch('/api/entries');
+  if (!res.ok) return [];
+  return res.json();
 }
 
-export function saveTodayEntries(entries: DailyEntry[]): void {
-  localStorage.setItem(TODAY_ENTRIES_KEY, JSON.stringify(entries));
+export async function addTodayEntry(entry: Omit<DailyEntry, 'id'> & { id?: string }): Promise<DailyEntry> {
+  const res = await fetch('/api/entries', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entry),
+  });
+  return res.json();
 }
 
-export function addTodayEntry(entry: DailyEntry): void {
-  const entries = getTodayEntries();
-  entries.push(entry);
-  saveTodayEntries(entries);
+export async function updateTodayEntry(entryId: string, data: { amountType: string; amount: number }): Promise<DailyEntry> {
+  const res = await fetch(`/api/entries/${entryId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  return res.json();
 }
 
-export function deleteTodayEntry(entryId: string): void {
-  const entries = getTodayEntries();
-  const filtered = entries.filter(e => e.id !== entryId);
-  saveTodayEntries(filtered);
+export async function deleteTodayEntry(entryId: string): Promise<void> {
+  await fetch(`/api/entries/${entryId}`, { method: 'DELETE' });
 }
 
-export function clearTodayEntries(): void {
-  localStorage.setItem(TODAY_ENTRIES_KEY, JSON.stringify([]));
+export async function clearTodayEntries(): Promise<void> {
+  await fetch('/api/entries', { method: 'DELETE' });
 }
 
 // Saved Days
-export function getSavedDays(): SavedDay[] {
-  if (typeof window === 'undefined') return [];
-  const data = localStorage.getItem(SAVED_DAYS_KEY);
-  return data ? JSON.parse(data) : [];
+export async function getSavedDays(): Promise<SavedDay[]> {
+  const res = await fetch('/api/saved-days');
+  if (!res.ok) return [];
+  return res.json();
 }
 
-export function saveSavedDays(days: SavedDay[]): void {
-  localStorage.setItem(SAVED_DAYS_KEY, JSON.stringify(days));
+export async function addSavedDay(day: SavedDay): Promise<void> {
+  await fetch('/api/saved-days', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(day),
+  });
 }
 
-export function addSavedDay(day: SavedDay): void {
-  const days = getSavedDays();
-  days.push(day);
-  saveSavedDays(days);
-}
-
-export function deleteSavedDay(dayId: string): void {
-  const days = getSavedDays();
-  const filtered = days.filter(d => d.id !== dayId);
-  saveSavedDays(filtered);
+export async function deleteSavedDay(dayId: string): Promise<void> {
+  await fetch(`/api/saved-days/${dayId}`, { method: 'DELETE' });
 }
 
 // Seed Data Import
-export function importSeedData(): void {
-  if (typeof window === 'undefined') return;
-
-  const alreadyImported = localStorage.getItem(SEED_IMPORTED_KEY);
-  if (alreadyImported) {
-    console.log('Seed data already imported');
-    return;
-  }
-
-  const existingFoods = getFoodDatabase();
-  if (existingFoods.length > 0) {
-    console.log('Food database already has data, skipping seed import');
-    return;
-  }
-
-  // Add IDs to seed foods
-  const foodsWithIds: FoodItem[] = seedFoods.map(food => ({
-    ...food,
-    id: nanoid(),
-  }));
-
-  saveFoodDatabase(foodsWithIds);
-  localStorage.setItem(SEED_IMPORTED_KEY, 'true');
-  console.log(`Successfully imported ${foodsWithIds.length} food items`);
+export async function importSeedData(): Promise<void> {
+  await fetch('/api/foods/seed', { method: 'POST' });
 }
 
-export function resetSeedImport(): void {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem(SEED_IMPORTED_KEY);
+export async function importSeedDataManual(): Promise<number> {
+  const { seedFoods } = await import('./seedData');
+  let count = 0;
+  for (const food of seedFoods) {
+    await addFood(food);
+    count++;
+  }
+  return count;
 }
