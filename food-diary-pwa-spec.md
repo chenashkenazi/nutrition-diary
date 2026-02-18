@@ -4,7 +4,7 @@
 
 Build a **Progressive Web App (PWA)** using **Next.js 14+ (App Router)** with **TypeScript** and **Tailwind CSS**. The app is a personal food diary for tracking daily calorie and macronutrient intake. The entire UI must be in **Hebrew (RTL layout)**.
 
-The app must be installable on both desktop (Chrome) and iPhone (Safari "Add to Home Screen") and work fully offline.
+The app must be installable on both desktop (Chrome) and iPhone (Safari "Add to Home Screen"), and work fully offline.
 
 ## Tech Stack
 
